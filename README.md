@@ -32,3 +32,20 @@ imbalance-aware metrics (PR-AUC, recall, precision, F1/F2) instead of accuracy.
 | **Class balance** | 492 fraud (0.172%) raw; 473 fraud (0.167%) after cleaning |
 
 The dataset is downloaded automatically by the first notebook. You do not need to fetch it by hand.
+
+## Repository structure
+
+```
+ZenoGuard/
+├── README.md
+├── requirements.txt
+├── Project Proposal.pdf
+├── data/
+│   ├── raw/              # creditcard.csv (downloaded by notebook 01, git-ignored)
+│   └── processed/        # creditcard_clean.csv, train.csv, test.csv, robust_scaler.joblib (generated, git-ignored)
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb
+│   ├── 02_eda.ipynb
+│   └── 03_preprocessing.ipynb
+└── images/               # all figures + images/README.md with a note on each
+```
