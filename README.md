@@ -9,7 +9,7 @@ Data Science Course Project (Project 10).
 | Izen Abbas | 23L-0748 |
 | Rana Muhammad Abdullah | 23L-0805 |
 
-> **Current status: Initial repository setup and exploratory analysis.**
+> **Current status: Data cleaning complete.** Exploratory data analysis in progress.
 
 ## Problem statement
 
@@ -49,3 +49,14 @@ ZenoGuard/
 │   └── 03_preprocessing.ipynb
 └── images/               # all figures + images/README.md with a note on each
 ```
+
+## Data cleaning summary ([`01_data_cleaning.ipynb`](notebooks/01_data_cleaning.ipynb))
+
+| Check | Finding | Action |
+|---|---|---|
+| Missing values | 0 in every column | nothing to impute |
+| Duplicates | 1,081 exact duplicate rows (1,062 legitimate, 19 fraud) | dropped; they would otherwise leak between train and test |
+| Formats / validity | all features float, `Class` ∈ {0,1}, `Time` sorted 0–172,792 s, no negatives or infinities; 1,808 zero-amount transactions (25 fraud) | `Class` cast to int; zero amounts kept (a known card-testing pattern) |
+| Outliers | 48.6% of rows are an IQR outlier in some column, including **96.8% of all fraud** | **kept**: fraud lives in the tails. Handled with log transform + RobustScaler instead |
+
+Result: **283,726 rows × 31 columns, 473 fraud (0.167%)** → `data/processed/creditcard_clean.csv`
