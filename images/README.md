@@ -8,3 +8,4 @@ Numbers refer to the cleaned dataset (283,726 transactions, 473 fraud).
 | `class_distribution.png` | Extreme imbalance: 283,253 legitimate vs 473 fraud (0.167%, about 1 in 599). Accuracy is meaningless, so we use PR-AUC, recall and precision, with stratified splits. |
 | `amount_distribution.png` | `Amount` is very right-skewed (skew ≈ 17, median 22, max 25,691). `log1p` makes it nearly symmetric (skew ≈ 0.16), so we log-transform it before scaling. |
 | `amount_by_class_boxplot.png` | Fraud amounts are usually smaller (median 9.82 vs 22.00; 25% of frauds ≤ 1.00, a sign of card testing) and never exceed 2,126. The classes overlap heavily, so `Amount` is weak on its own. |
+| `transactions_over_time.png` | Legitimate transactions follow a day/night cycle; fraud does not. The fraud rate is highest at night (1.45% of hour-2 transactions vs 0.167% overall), so we add an `Hour` feature. A fraud burst at hour 11 is also visible. |
