@@ -9,3 +9,8 @@ Numbers refer to the cleaned dataset (283,726 transactions, 473 fraud).
 | `amount_distribution.png` | `Amount` is very right-skewed (skew ≈ 17, median 22, max 25,691). `log1p` makes it nearly symmetric (skew ≈ 0.16), so we log-transform it before scaling. |
 | `amount_by_class_boxplot.png` | Fraud amounts are usually smaller (median 9.82 vs 22.00; 25% of frauds ≤ 1.00, a sign of card testing) and never exceed 2,126. The classes overlap heavily, so `Amount` is weak on its own. |
 | `transactions_over_time.png` | Legitimate transactions follow a day/night cycle; fraud does not. The fraud rate is highest at night (1.45% of hour-2 transactions vs 0.167% overall), so we add an `Hour` feature. A fraud burst at hour 11 is also visible. |
+| `correlation_heatmap.png` | `V1`–`V28` are uncorrelated with each other (max abs r = 0.019, due to PCA), so there is no multicollinearity. `Amount` correlates with V2, V7, V5 and V20, and `Time` with V3. |
+| `correlation_with_class.png` | The strongest fraud indicators are V17, V14, V12, V10 (negative) and V11, V4 (positive). V13, V15, V22–V26, `Amount` and `Time` have almost no linear relation to fraud. |
+| `top_features_kde.png` | For the top 6 features the fraud distribution is clearly shifted away from the narrow legitimate peak at 0. These features carry most of the signal. |
+| `top_features_boxplot.png` | The fraud median lies outside the legitimate IQR box for every top feature, and most fraud would count as IQR "outliers". This is why outliers were kept. |
+| `feature_histograms.png` | All V features are centred at 0 with std shrinking from 1.95 (V1) to 0.33 (V28), the usual PCA ordering. Several are heavily skewed or long-tailed. They need no re-scaling. |

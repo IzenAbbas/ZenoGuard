@@ -9,7 +9,7 @@ Data Science Course Project (Project 10).
 | Izen Abbas | 23L-0748 |
 | Rana Muhammad Abdullah | 23L-0805 |
 
-> **Current status: Data cleaning complete.** Exploratory data analysis in progress.
+> **Current status: Data cleaning and EDA complete.** Preprocessing in progress.
 
 ## Problem statement
 
@@ -60,3 +60,28 @@ ZenoGuard/
 | Outliers | 48.6% of rows are an IQR outlier in some column, including **96.8% of all fraud** | **kept**: fraud lives in the tails. Handled with log transform + RobustScaler instead |
 
 Result: **283,726 rows × 31 columns, 473 fraud (0.167%)** → `data/processed/creditcard_clean.csv`
+
+## Key findings ([`02_eda.ipynb`](notebooks/02_eda.ipynb))
+
+![Class distribution](images/class_distribution.png)
+
+1. **Extreme class imbalance:** 1 fraud per 599 legitimate transactions. Accuracy is useless. We will use
+   PR-AUC (primary), recall, precision, F1/F2, stratified splits, and resampling only inside training folds.
+2. **Amount is heavily right-skewed** (skew ≈ 17). Fraud amounts are typically *smaller* (median 9.82 vs 22.00;
+   25% of frauds ≤ 1.00) and never above 2,126. Useful, but weak on its own.
+3. **Fraud ignores the day/night cycle.** Legitimate volume drops at night, fraud does not, so the fraud rate
+   peaks at night (1.45% of hour-2 transactions vs 0.167% overall). Hence the new `Hour` feature.
+
+   ![Transactions over time](images/transactions_over_time.png)
+
+4. **No multicollinearity:** V1–V28 are uncorrelated with each other (max |r| = 0.019, a PCA property).
+5. **Most informative features:** V17, V14, V12, V10, V16, V3, V7 (lower for fraud) and V11, V4, V2 (higher
+   for fraud). Their fraud distributions are clearly shifted from the legitimate peak at 0. V13, V15 and
+   V22–V26 show almost no relationship with fraud.
+
+   ![Top features](images/top_features_kde.png)
+
+6. **Scaling needs:** V1–V28 are already centred (std 0.33–1.95); `Amount` and `Time` are on much larger
+   scales and need transforming.
+
+See [`images/README.md`](images/README.md) for a note on every figure.
