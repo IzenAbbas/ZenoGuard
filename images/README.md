@@ -14,3 +14,4 @@ Numbers refer to the cleaned dataset (283,726 transactions, 473 fraud).
 | `top_features_kde.png` | For the top 6 features the fraud distribution is clearly shifted away from the narrow legitimate peak at 0. These features carry most of the signal. |
 | `top_features_boxplot.png` | The fraud median lies outside the legitimate IQR box for every top feature, and most fraud would count as IQR "outliers". This is why outliers were kept. |
 | `feature_histograms.png` | All V features are centred at 0 with std shrinking from 1.95 (V1) to 0.33 (V28), the usual PCA ordering. Several are heavily skewed or long-tailed. They need no re-scaling. |
+| `scaling_before_after.png` | After `log1p` + `RobustScaler` (fitted on train only), `Amount`, `Time` and `Hour` are centred near 0 with a spread around 1, the same range as the V features. |
