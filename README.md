@@ -85,3 +85,14 @@ Result: **283,726 rows × 31 columns, 473 fraud (0.167%)** → `data/processed/c
    scales and need transforming.
 
 See [`images/README.md`](images/README.md) for a note on every figure.
+
+## Preprocessing ([`03_preprocessing.ipynb`](notebooks/03_preprocessing.ipynb))
+
+- **Features added:** `Hour = (Time // 3600) % 24` and `Amount_log = log1p(Amount)` (replaces `Amount`).
+- **Stratified 80/20 split** (`random_state=42`) done before scaling: train 226,980 rows (378 fraud),
+  test 56,746 rows (95 fraud). Fraud rate is the same in both.
+- **RobustScaler** (median/IQR, robust to the outliers we kept), fitted on train only and applied to
+  `Time`, `Hour`, `Amount_log`. `V1`–`V28` are left as-is.
+- **Outputs:** `data/processed/train.csv`, `test.csv`, `robust_scaler.joblib`.
+- Class imbalance (SMOTE / undersampling / class weights) is deliberately left to Phase 2, where it is
+  applied inside cross-validation training folds only, to avoid leakage.
