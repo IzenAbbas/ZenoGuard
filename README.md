@@ -9,7 +9,8 @@ Data Science Course Project (Project 10).
 | Izen Abbas | 23L-0748 |
 | Rana Muhammad Abdullah | 23L-0805 |
 
-> **Current status: Data cleaning and EDA complete.** Preprocessing in progress.
+> **Current status: Phase 1 complete:** data cleaning, EDA, insights and preprocessing.
+> Modeling (Logistic Regression, Random Forest, XGBoost, LightGBM with SMOTE / class weighting) starts in Phase 2.
 
 ## Problem statement
 
@@ -96,3 +97,25 @@ See [`images/README.md`](images/README.md) for a note on every figure.
 - **Outputs:** `data/processed/train.csv`, `test.csv`, `robust_scaler.joblib`.
 - Class imbalance (SMOTE / undersampling / class weights) is deliberately left to Phase 2, where it is
   applied inside cross-validation training folds only, to avoid leakage.
+
+## How to run
+
+```bash
+git clone <this-repo-url> && cd ZenoGuard
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter notebook                  # then run notebooks 01 → 02 → 03 in order
+```
+
+Or run all three headless:
+
+```bash
+cd notebooks
+for nb in 01_data_cleaning 02_eda 03_preprocessing; do
+  jupyter nbconvert --to notebook --execute --inplace "$nb.ipynb"
+done
+```
+
+Notebook 01 downloads the dataset to `data/raw/` on the first run (via `kagglehub`, falling back to the public
+mirror above). Notebooks 01 and 03 generate everything in `data/processed/`. Tested with Python 3.14.
