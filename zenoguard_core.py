@@ -69,3 +69,58 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
     def get_feature_names_out(self, input_features=None):
         return np.asarray(ENGINEERED_FEATURES, dtype=object)
 
+
+# ----------------------------------------------------------------------------- metrics the app shows
+def threshold_free(y_true, y_score) -> dict:
+    return {"pr_auc": average_precision_score(y_true, y_score),
+            "roc_auc": roc_auc_score(y_true, y_score)}
+
+
+def at_threshold(y_true, y_score, threshold: float) -> dict:
+    y_pred = (np.asarray(y_score) >= threshold).astype(int)
+    y_true = np.asarray(y_true)
+    return {
+        "precision": precision_score(y_true, y_pred, zero_division=0),
+        "recall": recall_score(y_true, y_pred, zero_division=0),
+        "f1": fbeta_score(y_true, y_pred, beta=1, zero_division=0),
+        "f2": fbeta_score(y_true, y_pred, beta=2, zero_division=0),
+        "mcc": matthews_corrcoef(y_true, y_pred),
+        "tp": int(((y_pred == 1) & (y_true == 1)).sum()),
+        "fp": int(((y_pred == 1) & (y_true == 0)).sum()),
+        "fn": int(((y_pred == 0) & (y_true == 1)).sum()),
+        "tn": int(((y_pred == 0) & (y_true == 0)).sum()),
+    }
+
+
+# ----------------------------------------------------------------------------- the held-out test set
+def _download_raw() -> None:
+    if DATA_RAW.exists():
+        return
+    DATA_RAW.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        import kagglehub
+        src = kagglehub.dataset_download("mlg-ulb/creditcardfraud")
+        shutil.copy(f"{src}/creditcard.csv", DATA_RAW)
+    except Exception as exc:  # kagglehub missing or no credentials
+        print(f"kagglehub failed ({exc}); downloading from the public mirror.")
+        urllib.request.urlretrieve(RAW_URL_MIRROR, DATA_RAW)
+
+
+def load_split():
+    """Return X_train, X_test, y_train, y_test with *raw* (unscaled) features.
+
+    The same cleaning (drop exact duplicates) and stratified 80/20 split (``random_state=42``) as
+    ``notebooks/phase2/04_data_and_features.ipynb``, which asserts that both give identical rows. The app
+    needs this to show test-set results live (a Streamlit Cloud deployment has no ``data/`` folder, so the
+    raw CSV is downloaded on first use).
+    """
+    if DATA_CLEAN.exists():
+        df = pd.read_csv(DATA_CLEAN)
+    else:
+        _download_raw()
+        df = pd.read_csv(DATA_RAW).drop_duplicates(keep="first").reset_index(drop=True)
+        df[TARGET] = df[TARGET].astype(int)
+        DATA_CLEAN.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(DATA_CLEAN, index=False)
+    X, y = df[RAW_FEATURES], df[TARGET]
+    return train_test_split(X, y, test_size=TEST_SIZE, stratify=y, random_state=RANDOM_STATE)
