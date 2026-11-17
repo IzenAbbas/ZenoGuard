@@ -1,0 +1,4 @@
+-r requirements.txt
+kagglehub==1.0.3
+jupyter==1.1.1
+nbconvert==7.17.2
