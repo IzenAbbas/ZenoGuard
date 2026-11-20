@@ -1,0 +1,27 @@
+Train: (226980, 30), fraud = 378 (0.167%)
+
+[Stage 1] 5-fold stratified CV, default hyperparameters
+  dummy_prior    PR-AUC 0.0017 ± 0.0000   ROC-AUC 0.5000   (1s)
+  logreg         PR-AUC 0.7402 ± 0.0261   ROC-AUC 0.9818   (9s)
+  logreg_smote   PR-AUC 0.7555 ± 0.0245   ROC-AUC 0.9799   (10s)
+  random_forest  PR-AUC 0.8371 ± 0.0281   ROC-AUC 0.9536   (181s)
+  xgboost        PR-AUC 0.8528 ± 0.0303   ROC-AUC 0.9818   (28s)
+  lightgbm       PR-AUC 0.8437 ± 0.0256   ROC-AUC 0.9828   (26s)
+
+[Stage 2] RandomizedSearchCV (20 iter x 3-fold) on: ['xgboost', 'lightgbm']
+  xgboost: search best PR-AUC 0.8512 in 250s
+    tuned 5-fold PR-AUC 0.8519 did not beat default 0.8528 -> keeping defaults
+  lightgbm: search best PR-AUC 0.8487 in 360s
+    tuned 5-fold PR-AUC 0.8532 (default 0.8437) -> keeping tuned params
+
+[Stage 3] Refit on full training set and save
+  saved models/candidates/dummy_prior.joblib  (threshold 0.0017)
+  saved models/candidates/logreg.joblib  (threshold 1.0000)
+  saved models/candidates/logreg_smote.joblib  (threshold 0.9628)
+  saved models/candidates/random_forest.joblib  (threshold 0.1833)
+  saved models/candidates/xgboost.joblib  (threshold 0.0576)
+  saved models/candidates/lightgbm.joblib  (threshold 0.0938)
+
+Best model by CV PR-AUC: lightgbm -> models/best_model.joblib
+Wrote reports/cv_results.json and reports/oof_predictions.npz
+EXIT 0
