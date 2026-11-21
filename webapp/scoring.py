@@ -98,3 +98,69 @@ def validate_upload(df: pd.DataFrame, max_rows: int = MAX_ROWS) -> pd.DataFrame:
         out[TARGET] = cls.astype(int)
     return out.reset_index(drop=True)
 
+
+def parse_pasted_row(text: str) -> pd.DataFrame:
+    """Parse one transaction pasted as 30 comma-separated values: Time, V1..V28, Amount.
+
+    A header line (the column names) before the values is allowed and ignored.
+    """
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    if not lines:
+        raise InputError("Paste a row of 30 comma-separated values: Time, V1 to V28, Amount.")
+    if len(lines) > 2 or (len(lines) == 2 and not re.search(r"[A-Za-z]", lines[0])):
+        raise InputError("Paste exactly one transaction (one line of values, optionally under a header line).")
+    line = lines[-1]
+    parts = [p for p in re.split(r"[,;\t]+|\s{2,}", line.strip().strip(",")) if p.strip() != ""]
+    if len(parts) != len(INPUT_COLUMNS):
+        raise InputError(f"Expected 30 values (Time, V1 to V28, Amount) but found {len(parts)}.")
+    try:
+        vals = [float(p) for p in parts]
+    except ValueError as exc:
+        raise InputError(f"All values must be numbers ({exc}).") from None
+    if not np.isfinite(vals).all():
+        raise InputError("Values must be finite numbers.")
+    df = pd.DataFrame([vals], columns=INPUT_COLUMNS)
+    if df.Amount.iloc[0] < 0 or df.Time.iloc[0] < 0:
+        raise InputError("Time and Amount must not be negative.")
+    return df
+
+
+def build_manual_row(amount: float, day: int, hour: int, minute: int, v_values: dict[str, float]) -> pd.DataFrame:
+    """One transaction from the manual form. Time is seconds since the first transaction in the dataset."""
+    time_s = day * 86_400 + hour * 3_600 + minute * 60
+    row = {"Time": float(time_s), **{c: float(v_values[c]) for c in V_COLS}, "Amount": float(amount)}
+    return pd.DataFrame([row], columns=INPUT_COLUMNS)
+
+
+def score_frame(pipe, threshold: float, df: pd.DataFrame) -> pd.DataFrame:
+    """Score every row. Returns the inputs plus fraud_probability, decision and (if Class is given) check."""
+    proba = pipe.predict_proba(df[INPUT_COLUMNS])[:, 1]
+    out = df.copy()
+    out.insert(0, "fraud_probability", proba)
+    out.insert(1, "decision", np.where(proba >= threshold, "Flag", "Approve"))
+    if TARGET in out.columns:
+        flagged = proba >= threshold
+        out["check"] = np.where(flagged == (out[TARGET] == 1), "correct", "incorrect")
+    return out
+
+
+def summarise(scored: pd.DataFrame) -> dict:
+    """Counts for the summary tiles. Confusion counts only when the true Class was supplied."""
+    flagged = scored.decision == "Flag"
+    s = {"rows": len(scored), "flagged": int(flagged.sum()), "approved": int((~flagged).sum())}
+    if TARGET in scored.columns:
+        actual = scored[TARGET] == 1
+        s.update(frauds=int(actual.sum()), caught=int((flagged & actual).sum()), missed=int((~flagged & actual).sum()),
+                 false_alarms=int((flagged & ~actual).sum()), correct=int((scored.check == "correct").sum()))
+    return s
+
+
+def top_contributions(shap_row: np.ndarray, features: list[str], raw: dict, k: int = 8) -> pd.DataFrame:
+    """The k largest SHAP contributions for one transaction, labelled with the raw input value."""
+    contrib = pd.DataFrame({"feature": features, "shap": np.asarray(shap_row, dtype=float)})
+    contrib["raw"] = contrib.feature.map(raw.get)
+    top = contrib.reindex(contrib.shap.abs().sort_values(ascending=False).index).head(k).copy()
+    top["direction"] = np.where(top.shap > 0, "Towards fraud", "Towards legitimate")
+    top["label"] = [f"Hour = {int(v)}" if f == "Hour" else f"{'Amount' if f == 'Amount_log' else f} = {v:,.2f}"
+                    for f, v in zip(top.feature, top.raw)]
+    return top
