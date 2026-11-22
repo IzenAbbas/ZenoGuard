@@ -36,3 +36,18 @@ backgroundColor = "#f5f5f7"
 secondaryBackgroundColor = "#ebebf0"
 borderColor = "#e0e0e6"
 
+[theme.dark]
+primaryColor = "#2997ff"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#1c1c1e"
+textColor = "#f5f5f7"
+borderColor = "#2c2c2e"
+dataframeBorderColor = "#2c2c2e"
+dataframeHeaderBackgroundColor = "#161617"
+linkColor = "#2997ff"
+codeBackgroundColor = "#1c1c1e"
+
+[theme.dark.sidebar]
+backgroundColor = "#111112"
+secondaryBackgroundColor = "#1c1c1e"
+borderColor = "#2c2c2e"
