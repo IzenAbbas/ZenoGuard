@@ -1,0 +1,38 @@
+# Visual system: Apple-style neutrals, the platform's own system font, hairline borders.
+# Light and dark are both defined; the viewer's OS / Streamlit setting picks one.
+
+[client]
+toolbarMode = "minimal"          # no Deploy button or developer chrome while presenting
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "-apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', 'Ubuntu Sans', Roboto, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "-apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', 'Ubuntu Sans', Roboto, 'Helvetica Neue', Arial, sans-serif"
+codeFont = "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Ubuntu Sans Mono', Consolas, monospace"
+baseFontSize = 16
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+headingFontSizes = ["2.75rem", "1.5rem", "1.125rem", "1rem", "0.9375rem", "0.875rem"]
+baseRadius = "0.75rem"
+buttonRadius = "full"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#0071e3"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f5f7"
+textColor = "#1d1d1f"
+borderColor = "#e5e5ea"
+dataframeBorderColor = "#ececf0"
+dataframeHeaderBackgroundColor = "#fafafc"
+linkColor = "#0066cc"
+codeBackgroundColor = "#f5f5f7"
+
+[theme.light.sidebar]
+backgroundColor = "#f5f5f7"
+secondaryBackgroundColor = "#ebebf0"
+borderColor = "#e0e0e6"
+
