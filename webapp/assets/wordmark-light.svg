@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48" viewBox="0 0 240 48">
+  <g fill="none" stroke="#0071e3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M18 7 L30 11.5 V22.5 C30 30.5 24.8 36.5 18 39.5 C11.2 36.5 6 30.5 6 22.5 V11.5 Z"/>
+    <path d="M12.5 22.5 L16.5 26.5 L24 18.5"/>
+  </g>
+  <text x="42" y="31" font-family="-apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Display', 'Segoe UI', 'Ubuntu Sans', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="650" letter-spacing="-0.5" fill="#1d1d1f">ZenoGuard</text>
+</svg>
