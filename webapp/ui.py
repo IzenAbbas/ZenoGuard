@@ -195,3 +195,88 @@ code {{ font-size: 0.86em; }}
 }}
 </style>""")
 
+
+# ----------------------------------------------------------------------------- components
+def _h(s) -> str:
+    return html.escape(str(s))
+
+
+def header(eyebrow: str, title: str, lede: str | None = None) -> None:
+    """Page header. ``lede`` may contain trusted inline <b> markup."""
+    st.html(f'<div class="zg-eyebrow">{_h(eyebrow)}</div><h1 class="zg-title">{_h(title)}</h1>'
+            + (f'<p class="zg-lede">{lede}</p>' if lede else ""))
+
+
+def section(title: str, lede: str | None = None, first: bool = False) -> None:
+    st.html(f'<div class="zg-section{" first" if first else ""}"><h2>{_h(title)}</h2>'
+            + (f"<p>{lede}</p>" if lede else "") + "</div>")
+
+
+def stats(items: list[tuple], cols: int | None = None) -> None:
+    """items: (label, value, note=None, tone=None). Value may contain a trusted <small> suffix."""
+    cells = []
+    for it in items:
+        label, value, note, tone = (list(it) + [None, None])[:4]
+        cells.append(f'<div class="zg-stat {tone or ""}"><div class="k">{_h(label)}</div>'
+                     f'<div class="v">{value}</div>' + (f'<div class="n">{_h(note)}</div>' if note else "") + "</div>")
+    st.html(f'<div class="zg-stats" style="--zg-cols:{cols or len(items)}">{"".join(cells)}</div>')
+
+
+def facts(rows: list[tuple[str, str]]) -> None:
+    """Definition list; values may contain trusted inline markup."""
+    st.html('<div class="zg-facts">'
+            + "".join(f'<div><span class="dt">{_h(k)}</span><span class="dd">{v}</span></div>' for k, v in rows)
+            + "</div>")
+
+
+def steps(items: list[tuple]) -> None:
+    """items: (title, detail, kind=None) with kind in {None, "accent", "optional"}; detail may hold trusted markup."""
+    cells = []
+    for n, it in enumerate(items, 1):
+        title, detail, kind = (list(it) + [None])[:3]
+        cells.append(f'<div class="zg-step {kind or ""}"><div class="i">{n:02d}</div>'
+                     f'<div class="t">{_h(title)}</div><div class="d">{detail}</div></div>')
+    st.html(f'<div class="zg-steps">{"".join(cells)}</div>')
+
+
+def note(title: str, body: str) -> None:
+    st.html(f'<div class="zg-note"><div class="t">{_h(title)}</div><div class="b">{body}</div></div>')
+
+
+def pill(text: str, tone: str = "neutral") -> str:
+    return f'<span class="zg-pill {tone}">{_h(text)}</span>'
+
+
+def score_bar(p: float, thr: float, label: str = "Fraud score") -> None:
+    tone = "fraud" if p >= thr else "legit"
+    st.html(f'<div class="zg-score"><div class="lbl">{_h(label)}</div><div class="num">{p:.4f}</div>'
+            f'<div class="zg-track"><div class="zg-fill {tone}" style="width:{max(min(p, 1), 0) * 100:.2f}%"></div>'
+            f'<div class="zg-tick" style="left:{thr * 100:.2f}%" title="Alert threshold {thr:.4f}"></div></div>'
+            # Threshold label anchored at its tick, opening towards the side with more room
+            f'<div class="zg-scale"><span class="thr" style="left:{thr * 100:.2f}%;'
+            f'transform:translateX({"-6px" if thr < 0.5 else "calc(-100% + 6px)"})">'
+            f'Alert threshold {thr:.3f}</span></div></div>')
+
+
+def figure(path: Path, caption: str | None = None, missing_hint: str = "Run `notebooks/phase2/06_evaluation.ipynb`.") -> None:
+    if path.exists():
+        st.image(str(path), width="stretch")
+        if caption:
+            st.html(f'<p class="zg-figcap">{caption}</p>')
+    else:
+        st.caption(f"Figure `{path.name}` not found. {missing_hint}")
+
+
+ASSETS = Path(__file__).parent / "assets"
+
+
+def logo() -> None:
+    """Wordmark at the top of the sidebar (shield mark alone when the sidebar is collapsed)."""
+    mode = "dark" if tokens() is DARK else "light"
+    st.logo(str(ASSETS / f"wordmark-{mode}.svg"), size="large", icon_image=str(ASSETS / f"mark-{mode}.svg"))
+
+
+def sidebar_team(members: list[tuple[str, str]]) -> None:
+    rows = "".join(f'<div class="r"><span>{_h(n)}</span><span>{_h(r)}</span></div>' for n, r in members)
+    st.html(f'<div class="zg-team"><div class="h">Team</div>{rows}</div>')
+
