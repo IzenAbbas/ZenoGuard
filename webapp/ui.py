@@ -280,3 +280,23 @@ def sidebar_team(members: list[tuple[str, str]]) -> None:
     rows = "".join(f'<div class="r"><span>{_h(n)}</span><span>{_h(r)}</span></div>' for n, r in members)
     st.html(f'<div class="zg-team"><div class="h">Team</div>{rows}</div>')
 
+
+# ----------------------------------------------------------------------------- charts
+def style_chart(chart: alt.TopLevelMixin, height: int | None = None):
+    """Quiet chart chrome: system font, no axis domain lines, faint grid, transparent background."""
+    t = tokens()
+    if height is not None:
+        chart = chart.properties(height=height)
+    return (chart.configure(background="transparent", font=FONT)
+            .configure_view(stroke=None)
+            .configure_axis(labelColor=t["muted"], titleColor=t["muted"], gridColor=t["grid"], domain=False,
+                            tickColor=t["hairline"], labelFontSize=12, titleFontSize=12, titleFontWeight=500,
+                            labelPadding=6, titlePadding=10)
+            .configure_legend(labelColor=t["muted"], titleColor=t["muted"], labelFontSize=12, symbolType="circle",
+                              symbolSize=70, orient="top", title=None)
+            .configure_title(color=t["text"], fontSize=14, fontWeight=600, anchor="start", offset=12)
+            .configure_text(color=t["text"]))
+
+
+def show_chart(chart, height: int | None = None) -> None:
+    st.altair_chart(style_chart(chart, height), theme=None, width="stretch")
