@@ -73,3 +73,44 @@ with right:
         text="label:N", color=alt.condition("datum.share > 0.5", alt.value("#ffffff"), alt.value(t["text"])))
     ui.show_chart((grid + text).properties(title="Decisions on the test set (row share)"), height=230)
 
+ui.section(f"How the trade-off moves: {LABELS[name]}",
+           "Every possible threshold on a log scale. The dark line is your threshold; the faint one is the "
+           "threshold chosen on training data.")
+p, r, th = precision_recall_curve(y, s)
+p, r = p[:-1], r[:-1]
+f2 = np.divide(5 * p * r, 4 * p + r, out=np.zeros_like(p), where=(4 * p + r) > 0)
+curve = pd.DataFrame({"threshold": th, "Precision": p, "Recall": r, "F2": f2})
+curve = curve[curve.threshold > 1e-5]
+if len(curve) > 4000:
+    curve = curve.iloc[np.linspace(0, len(curve) - 1, 4000).astype(int)]
+long = curve.melt("threshold", var_name="metric", value_name="score")
+lines = alt.Chart(long).mark_line(strokeWidth=2.25).encode(
+    x=alt.X("threshold:Q", scale=alt.Scale(type="log"), title="Alert threshold (log scale)",
+            axis=alt.Axis(format="~g", values=[1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1])),
+    y=alt.Y("score:Q", scale=alt.Scale(domain=[0, 1]), title=None, axis=alt.Axis(tickCount=5, format=".1f")),
+    color=alt.Color("metric:N", scale=alt.Scale(domain=["Precision", "Recall", "F2"],
+                                                range=["#0071e3", "#f47230", "#6a4ce2"]),
+                    legend=alt.Legend(symbolType="stroke", symbolStrokeWidth=2.5)),
+    tooltip=[alt.Tooltip("threshold:Q", format=".4f"), "metric:N", alt.Tooltip("score:Q", format=".3f")])
+rules = alt.Chart(pd.DataFrame({"x": [thr, oof_thr], "what": ["Your threshold", "Training choice"]})).mark_rule(
+    strokeWidth=1.5).encode(x="x:Q", color=alt.value(t["text"]),
+                            opacity=alt.condition("datum.what == 'Your threshold'", alt.value(0.85), alt.value(0.25)),
+                            tooltip=["what:N", alt.Tooltip("x:Q", format=".4f")])
+ui.show_chart(lines + rules, height=320)
+st.caption(f"Threshold-free test scores for {SHORT[name]}: PR-AUC {tf['pr_auc']:.4f}, ROC-AUC {tf['roc_auc']:.4f}.")
+
+ui.section("What drives the selected model",
+           "Very low V14 and high V4 push hardest towards fraud, matching the Phase 1 analysis.")
+t1, t2 = st.tabs(["SHAP summary", "Permutation importance"])
+with t1:
+    st.write("")
+    img, _ = st.columns([3, 1])
+    with img:
+        figure("shap_summary.png", "Each dot is one test transaction. Horizontal position is its push towards fraud "
+               "(right) or legitimate (left); colour is the feature's value.")
+with t2:
+    st.write("")
+    img, _ = st.columns([3, 1])
+    with img:
+        figure("feature_importance.png", "Drop in test PR-AUC when one input column is shuffled. Features whose signal "
+               "is shared with V14 (V12, V10, V17) look less important here than in SHAP.")
