@@ -170,3 +170,116 @@ with tab_up:
                 actual = int(scored[TARGET].iloc[pos]) if TARGET in scored.columns else None
                 render_result(scored.iloc[[pos]][INPUT_COLUMNS], f"row {pos + 1} of {len(scored):,}", actual)
 
+# ---- 2. Manual ----------------------------------------------------------------------------------------------
+with tab_man:
+    if tab_man.open:
+        ui.section("Enter one transaction",
+                   "Set the amount and the time. The 28 anonymised bank features start at the typical values of legitimate "
+                   "transactions, so you can see what Amount and Time alone do.", first=True)
+        medians = legit_medians()
+        for c in V_COLS:
+            ss.setdefault(f"v_{c}", round(float(medians[c]), 4))
+
+        mode = st.radio("How do you want to enter it?", ["Form", "Paste a row of 30 values"], horizontal=True,
+                        key="man_mode", label_visibility="collapsed")
+
+        if mode == "Form":
+            m1, m2, m3, m4 = st.columns(4, gap="large")
+            amount = m1.number_input("Amount", min_value=0.0, max_value=30000.0, value=100.0, step=10.0, key="man_amount")
+            day = m2.radio("Day", [1, 2], horizontal=True, key="man_day",
+                           help="The dataset covers two days of transactions.")
+            hour = m3.slider("Hour of day", 0, 23, 12, key="man_hour")
+            minute = m4.slider("Minute", 0, 59, 0, key="man_min")
+
+            def reset_v():
+                for c in V_COLS:
+                    ss[f"v_{c}"] = round(float(medians[c]), 4)
+
+            with st.expander("Advanced: the 28 anonymised features V1–V28"):
+                st.caption("These are anonymised bank features (PCA components of the original card data), so they have no "
+                           "real-world meaning. They are pre-filled with the median of legitimate training transactions. "
+                           "Fraud tends to show large negative values in V14, V12 and V10 and large positive values in V4 and V11.")
+                st.button("Reset to typical values", on_click=reset_v, key="man_reset")
+                cols = st.columns(4)
+                for i, c in enumerate(V_COLS):
+                    cols[i % 4].number_input(c, key=f"v_{c}", step=0.1, format="%.4f")
+            try:
+                row = scoring.build_manual_row(amount, int(day) - 1, int(hour), int(minute),
+                                               {c: ss[f"v_{c}"] for c in V_COLS})
+                ok = True
+            except Exception as exc:
+                st.error(f"Could not build the transaction ({exc}).")
+                ok = False
+            if ok:
+                ui.section("Result")
+                render_result(row, "manual entry",
+                              outcome="Typical legitimate values are used for V1–V28 unless you change them, so a high score "
+                                      "needs unusual values there.")
+        else:
+            example = ", ".join(["0"] + [f"{medians[c]:.4f}" for c in V_COLS] + ["100"])
+            st.caption("Order: Time, V1 … V28, Amount, separated by commas. A header line with the column names is allowed.")
+
+            def fill_example():
+                ss["paste_text"] = example
+
+            st.button("Insert an example row", on_click=fill_example, key="paste_example")
+            text = st.text_area("Transaction row", key="paste_text", height=110,
+                                placeholder="Time, V1, V2, …, V28, Amount")
+            if text.strip():
+                try:
+                    row = scoring.parse_pasted_row(text)
+                    ui.section("Result")
+                    render_result(row, "pasted row")
+                except InputError as exc:
+                    st.error(str(exc), icon=":material/error:")
+            else:
+                st.caption("Paste a row to score it.")
+
+# ---- 3. Real example ----------------------------------------------------------------------------------------
+with tab_ex:
+    if tab_ex.open:
+        X_test, y, scores = test_scores()
+        ui.section("Draw a real transaction from the held-out test set",
+                   "These transactions were never used in training. Edit the amount or the hour to see a what-if; "
+                   "V1–V28 stay as they were.", first=True)
+        ss.setdefault("demo_draw", 0)
+        ss.setdefault("demo_pool", "fraud")
+
+        def draw(pool: str):
+            ss.demo_pool = pool
+            ss.demo_draw += 1
+            for k in ("demo_amount", "demo_hour"):   # a new transaction resets the what-if controls
+                ss.pop(k, None)
+
+        c1, c2, c3, _ = st.columns([1, 1, 1, 1.6])
+        c1.button("Random fraud", on_click=draw, args=("fraud",), width="stretch", type="primary", key="ex_fraud")
+        c2.button("Random legitimate", on_click=draw, args=("legit",), width="stretch", key="ex_legit")
+        c3.button("Hard case", on_click=draw, args=("tricky",), width="stretch", key="ex_hard",
+                  help="A fraud the model misses, or a legitimate transaction it flags")
+
+        s = scores[best]
+        pools = {"fraud": np.where(y == 1)[0], "legit": np.where(y == 0)[0],
+                 "tricky": np.where(((y == 1) & (s < thr)) | ((y == 0) & (s >= thr)))[0]}
+        rng = np.random.default_rng(42 + ss.demo_draw)          # reproducible sequence of draws
+        pos = int(rng.choice(pools[ss.demo_pool]))
+        row = X_test.iloc[[pos]].copy()
+        hour0 = int((row.Time.iloc[0] // 3600) % 24)
+
+        amount = ss.get("demo_amount", float(row.Amount.iloc[0]))
+        hour = ss.get("demo_hour", hour0)
+        row["Amount"] = amount
+        row["Time"] = row.Time.iloc[0] - (hour0 - hour) * 3600     # keeps Hour = (Time // 3600) % 24 consistent
+        edited = not (np.isclose(amount, X_test.Amount.iloc[pos]) and hour == hour0)
+
+        st.write("")
+        render_result(row, f"<code>#{X_test.index[pos]}</code>", actual=None if edited else int(y[pos]),
+                      outcome="<b>What-if mode.</b> The actual label belongs to the original, unedited transaction."
+                      if edited else None)
+        ui.section("What if?", "Change the amount or time of day and the transaction is re-scored instantly.")
+        w1, w2, _ = st.columns([1, 1, 1], gap="large")
+        w1.number_input("Amount", min_value=0.0, max_value=30000.0, value=float(X_test.Amount.iloc[pos]), step=1.0,
+                        key="demo_amount")
+        w2.slider("Hour of day", 0, 23, hour0, key="demo_hour")
+        with st.expander("All 30 raw inputs for this transaction"):
+            st.dataframe(row[INPUT_COLUMNS].T.rename(columns={row.index[0]: "Value"}), width="stretch",
+                         column_config={"Value": st.column_config.NumberColumn(format="%.4f")})
