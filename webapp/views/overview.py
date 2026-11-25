@@ -52,3 +52,27 @@ ui.facts([
     ("Evaluation", f"Stratified 80/20 split. The test set holds <b>{n_test:,}</b> transactions, <b>{n_fraud}</b> of them fraud."),
 ])
 
+ui.section("Every model, at a glance",
+           "Primary metric, PR-AUC, from 5-fold cross-validation on the training set and once on the held-out test set.")
+d = df.drop(index="dummy_prior").reset_index()
+long = pd.concat([
+    pd.DataFrame({"model": d.model, "name": d.model.map(SHORT), "split": "Cross-validation", "value": d.cv_pr_auc}),
+    pd.DataFrame({"model": d.model, "name": d.model.map(SHORT), "split": "Held-out test", "value": d.test_pr_auc}),
+])
+order = d.sort_values("cv_pr_auc", ascending=False).model.map(SHORT).tolist()
+t = ui.tokens()
+bars = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, width={"band": 0.86}).encode(
+    x=alt.X("name:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, labelFontSize=13, ticks=False)),
+    xOffset=alt.XOffset("split:N", sort=["Cross-validation", "Held-out test"]),
+    y=alt.Y("value:Q", title="PR-AUC", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(tickCount=5, format=".1f")),
+    color=alt.Color("split:N", scale=alt.Scale(domain=["Cross-validation", "Held-out test"],
+                                               range=[t["hairline_strong"], t["accent"]])),
+    tooltip=[alt.Tooltip("name:N", title="Model"), alt.Tooltip("split:N", title="Evaluated on"),
+             alt.Tooltip("value:Q", title="PR-AUC", format=".4f")])
+labels = alt.Chart(long[long.split == "Held-out test"]).mark_text(dy=-8, fontSize=12, fontWeight=600).encode(
+    x=alt.X("name:N", sort=order), xOffset=alt.XOffset("split:N", sort=["Cross-validation", "Held-out test"],
+                                                       scale=alt.Scale(domain=["Cross-validation", "Held-out test"])),
+    y="value:Q", text=alt.Text("value:Q", format=".3f"))
+ui.show_chart(bars + labels, height=340)
+st.caption("The dummy baseline (PR-AUC = fraud rate ≈ 0.002) is omitted. The three tree ensembles lead the linear "
+           "baselines by a wide margin; see Model Comparison for the full table.")
