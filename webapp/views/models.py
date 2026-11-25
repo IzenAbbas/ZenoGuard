@@ -58,3 +58,32 @@ st.dataframe(show, hide_index=True, width="stretch", column_config={
     "False alarms": st.column_config.NumberColumn("False alarms", format="%d"),
     "Missed": st.column_config.NumberColumn("Missed", format="%d")})
 
+ui.section("Curves and matrices")
+t1, t2, t3 = st.tabs(["Precision–recall and ROC", "Confusion matrices", "Hyperparameter tuning"])
+with t1:
+    st.write("")
+    figure("pr_roc_curves.png", "At 0.17% fraud, the precision–recall curve is the one that matters. The tree "
+           "models hold about 95% precision up to about 75% recall; the linear models' precision falls much earlier.")
+with t2:
+    st.write("")
+    figure("confusion_matrices.png", "Each model at its own training-chosen threshold, on the held-out test set.")
+with t3:
+    st.write("")
+    rows = [{"Model": LABELS[n], "Default CV PR-AUC": m["default_cv_pr_auc"],
+             "Tuned CV PR-AUC": m["cv_pr_auc_mean"] if m["tuned"] else m.get("tuned_cv_pr_auc_rejected"),
+             "Kept": "Tuned" if m["tuned"] else "Default, tuning did not help"}
+            for n, m in cv["models"].items() if "search_best_score" in m]
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={
+        "Default CV PR-AUC": st.column_config.NumberColumn(format="%.4f"),
+        "Tuned CV PR-AUC": st.column_config.NumberColumn(format="%.4f")})
+    if isinstance(cv["models"][best]["params"], dict):
+        params = pd.DataFrame([(k, f"{v:.4g}" if isinstance(v, float) else str(v))
+                               for k, v in cv["models"][best]["params"].items()], columns=["Parameter", "Value"])
+        st.markdown(f"**{LABELS[best]}, tuned hyperparameters**")
+        st.dataframe(params, hide_index=True, width=420)
+
+ui.section("Is the lead real?", "The test set holds only 95 frauds, so every test score carries real uncertainty.")
+st.markdown(report_section("Statistical uncertainty"))
+
+ui.section("Why the winner wins")
+st.markdown(report_section("Winner and rationale").split("![")[0])
