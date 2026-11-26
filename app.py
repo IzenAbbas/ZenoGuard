@@ -30,3 +30,13 @@ pages = {
         st.Page(f"{V}/score.py", url_path="score", title="Score Transactions", icon=":material/upload_file:"),
     ],
 }
+
+ui.logo()
+nav = st.navigation(pages)
+
+with st.sidebar:
+    st.write("")
+    ui.sidebar_team([("Muhammad Ahmed", "23L-0733"), ("Izen Abbas", "23L-0748"),
+                     ("Rana Muhammad Abdullah", "23L-0805")])
+
+nav.run()
