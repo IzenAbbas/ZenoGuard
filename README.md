@@ -12,7 +12,18 @@ Data Science Course Project (Project 10).
 > **Current status: Phase 1 complete:** data cleaning, EDA, insights and preprocessing.
 > Modeling (Logistic Regression, Random Forest, XGBoost, LightGBM with SMOTE / class weighting) starts in Phase 2.
 
-## Problem statement
+
+## Phase 1 vs Phase 2
+
+| | Phase 1: data understanding and preparation | Phase 2: model building and the web app |
+|---|---|---|
+| **Question** | What is in the data, and how do we prepare it? | Which model detects fraud best, and can a user try it? |
+| **Where** | [`notebooks/phase1/`](notebooks/phase1/) (notebooks 01-03) | [`notebooks/phase2/`](notebooks/phase2/) (notebooks 04-07) and [`webapp/`](webapp/) |
+| **Work** | cleaning, EDA, feature engineering, scaling, stratified split | cross-validation, tuning, threshold choice, test evaluation, error analysis, conclusion, web app |
+| **Outputs** | `data/processed/`, `images/` | `models/`, `reports/`, the deployed app |
+| **Models trained?** | no | yes |
+
+
 
 Fraud is a tiny fraction of card transactions (< 0.2%), so a model that labels everything "legitimate" is
 over 99.8% accurate and completely useless. Errors are also asymmetric: missing a fraud (false negative)
@@ -32,23 +43,51 @@ imbalance-aware metrics (PR-AUC, recall, precision, F1/F2) instead of accuracy.
 | **Target** | `Class`: 1 = fraud, 0 = legitimate |
 | **Class balance** | 492 fraud (0.172%) raw; 473 fraud (0.167%) after cleaning |
 
-The dataset is downloaded automatically by the first notebook. You do not need to fetch it by hand.
+The dataset is downloaded automatically (by Phase 1 notebook 01, or by Phase 2 notebook 04 if it is missing). You do not need to fetch it by hand.
 
 ## Repository structure
 
 ```
 ZenoGuard/
 ├── README.md
-├── requirements.txt
+├── requirements.txt, requirements-dev.txt
 ├── Project Proposal.pdf
-├── data/
-│   ├── raw/              # creditcard.csv (downloaded by notebook 01, git-ignored)
-│   └── processed/        # creditcard_clean.csv, train.csv, test.csv, robust_scaler.joblib (generated, git-ignored)
+├── zenoguard_core.py       # the one small shared module (see "Why zenoguard_core.py exists" below)
+│
 ├── notebooks/
-│   ├── 01_data_cleaning.ipynb
-│   ├── 02_eda.ipynb
-│   └── 03_preprocessing.ipynb
-└── images/               # all figures + images/README.md with a note on each
+│   ├── phase1/             # Phase 1: data understanding and preparation
+│   │   ├── 01_data_cleaning.ipynb
+│   │   ├── 02_eda.ipynb
+│   │   └── 03_preprocessing.ipynb
+│   └── phase2/             # Phase 2: the whole modelling pipeline
+│       ├── 04_data_and_features.ipynb   # clean, split, features, proof the test set matches Phase 1
+│       ├── 05_model_training.ipynb      # candidates, 5-fold CV, tuning, threshold, refit, save models
+│       ├── 06_evaluation.ipynb          # test results, curves, SHAP, error analysis, report, sample CSV
+│       └── 07_conclusion.ipynb          # what was achieved and what it means in practice
+│
+├── data/
+│   ├── raw/                # creditcard.csv (downloaded, git-ignored)
+│   └── processed/          # creditcard_clean.csv, train.csv, test.csv, robust_scaler.joblib (generated, git-ignored)
+├── images/                 # Phase 1 figures + images/README.md with a note on each
+│
+├── models/
+│   ├── best_model.joblib   # {"pipeline", "threshold", "name"}: raw features in, fraud probability out
+│   └── candidates/         # every fitted candidate model
+├── reports/
+│   ├── evaluation_report.md          # full comparison, winner rationale, error analysis, next steps
+│   ├── model_comparison.csv, cv_results.json, feature_importance.csv
+│   ├── false_negatives.csv, false_positives.csv
+│   └── figures/                      # comparison, PR/ROC, confusion matrices, SHAP, feature importance, threshold, errors
+│
+├── app.py                  # website: Streamlit entry point (navigation + sidebar)
+├── .streamlit/config.toml  # theme (light and dark)
+└── webapp/
+    ├── loaders.py          # cached, read-only loading of models, reports and test data
+    ├── scoring.py          # CSV validation, pasted-row parsing, scoring helpers (no Streamlit)
+    ├── ui.py               # shared styling and components (CSS, headers, stat tiles, charts)
+    ├── sample_transactions.csv   # 30 test transactions to try the CSV upload
+    ├── assets/             # logo SVGs
+    └── views/              # one file per page: overview, data_eda, pipeline, models, errors, best_model, score
 ```
 
 ## Data cleaning summary ([`01_data_cleaning.ipynb`](notebooks/01_data_cleaning.ipynb))
