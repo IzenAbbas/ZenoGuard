@@ -174,6 +174,38 @@ time (paths, model display names, the PR-AUC/precision/recall helpers behind the
 the test set). Notebook 04 asserts that `load_split()` returns exactly the notebook's own split, so the two cannot drift.
 
 
+## Final results
+
+Test set: 56,746 transactions, 95 frauds. Threshold = F2-optimal on out-of-fold training predictions.
+
+| Model | CV PR-AUC | Test PR-AUC | Test ROC-AUC | Precision | Recall | FP | FN |
+|---|---|---|---|---|---|---|---|
+| **LightGBM (tuned, selected)** | **0.853 ± 0.028** | 0.821 | 0.977 | 0.871 | 0.779 | 11 | 21 |
+| XGBoost | 0.853 ± 0.030 | 0.836 | 0.978 | 0.882 | 0.789 | 10 | 20 |
+| Random Forest | 0.837 ± 0.028 | 0.814 | 0.944 | 0.924 | 0.768 | 6 | 22 |
+| Logistic Reg. + SMOTE | 0.756 ± 0.025 | 0.687 | 0.967 | 0.830 | 0.768 | 15 | 22 |
+| Logistic Reg. (balanced, baseline) | 0.740 ± 0.026 | 0.680 | 0.966 | 0.849 | 0.768 | 13 | 22 |
+| Dummy (prior) | 0.002 | 0.002 | 0.500 | n/a | n/a | n/a | n/a |
+
+![Model comparison](reports/figures/model_comparison.png)
+
+![PR and ROC curves](reports/figures/pr_roc_curves.png)
+
+![Feature importance](reports/figures/feature_importance.png)
+
+- **Winner: LightGBM.** Highest CV PR-AUC. LightGBM and XGBoost are statistically tied: the paired bootstrap 95% CI of
+  their test PR-AUC difference ([-0.033, +0.003]) includes 0, so the pre-registered CV rule decides.
+- **Trees beat linear models by about +0.11 PR-AUC**, because fraud lives in the *joint* tails of several components
+  (very low V14 together with high V4 and low V12), which trees capture with a few splits.
+- **Most important features:** V14, V4, V12 and V8 (SHAP and permutation importance), matching the Phase 1 EDA.
+- **Threshold tuning matters:** the chosen threshold is 0.094, not 0.5, which raises recall from 0.747 to 0.779.
+- **Errors:** most of the 21 missed frauds look like normal traffic in V1–V28, and 19 of them are missed by all three
+  tree models.
+
+More figures (confusion matrices, SHAP summary, threshold trade-off, error analysis) are in
+[`reports/figures/`](reports/figures/). Full details: [`reports/evaluation_report.md`](reports/evaluation_report.md).
+
+
 ## Web app
 
 **Live: [https://zenoguard.streamlit.app/](https://zenoguard.streamlit.app/)**, deployed on Streamlit Community Cloud
