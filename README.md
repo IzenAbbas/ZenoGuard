@@ -90,7 +90,9 @@ ZenoGuard/
     └── views/              # one file per page: overview, data_eda, pipeline, models, errors, best_model, score
 ```
 
-## Data cleaning summary ([`01_data_cleaning.ipynb`](notebooks/01_data_cleaning.ipynb))
+## Phase 1: Data cleaning, EDA and preprocessing
+
+### Data cleaning ([`01_data_cleaning.ipynb`](notebooks/phase1/01_data_cleaning.ipynb))
 
 | Check | Finding | Action |
 |---|---|---|
@@ -101,11 +103,11 @@ ZenoGuard/
 
 Result: **283,726 rows × 31 columns, 473 fraud (0.167%)** → `data/processed/creditcard_clean.csv`
 
-## Key findings ([`02_eda.ipynb`](notebooks/02_eda.ipynb))
+### Key findings ([`02_eda.ipynb`](notebooks/phase1/02_eda.ipynb))
 
 ![Class distribution](images/class_distribution.png)
 
-1. **Extreme class imbalance:** 1 fraud per 599 legitimate transactions. Accuracy is useless. We will use
+1. **Extreme class imbalance:** 1 fraud per 599 legitimate transactions. Accuracy is useless. We use
    PR-AUC (primary), recall, precision, F1/F2, stratified splits, and resampling only inside training folds.
 2. **Amount is heavily right-skewed** (skew ≈ 17). Fraud amounts are typically *smaller* (median 9.82 vs 22.00;
    25% of frauds ≤ 1.00) and never above 2,126. Useful, but weak on its own.
@@ -126,7 +128,7 @@ Result: **283,726 rows × 31 columns, 473 fraud (0.167%)** → `data/processed/c
 
 See [`images/README.md`](images/README.md) for a note on every figure.
 
-## Preprocessing ([`03_preprocessing.ipynb`](notebooks/03_preprocessing.ipynb))
+### Preprocessing ([`03_preprocessing.ipynb`](notebooks/phase1/03_preprocessing.ipynb))
 
 - **Features added:** `Hour = (Time // 3600) % 24` and `Amount_log = log1p(Amount)` (replaces `Amount`).
 - **Stratified 80/20 split** (`random_state=42`) done before scaling: train 226,980 rows (378 fraud),
@@ -136,6 +138,7 @@ See [`images/README.md`](images/README.md) for a note on every figure.
 - **Outputs:** `data/processed/train.csv`, `test.csv`, `robust_scaler.joblib`.
 - Class imbalance (SMOTE / undersampling / class weights) is deliberately left to Phase 2, where it is
   applied inside cross-validation training folds only, to avoid leakage.
+
 
 ## How to run
 
