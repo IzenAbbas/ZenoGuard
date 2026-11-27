@@ -174,6 +174,49 @@ time (paths, model display names, the PR-AUC/precision/recall helpers behind the
 the test set). Notebook 04 asserts that `load_split()` returns exactly the notebook's own split, so the two cannot drift.
 
 
+## Web app
+
+**Live: [https://zenoguard.streamlit.app/](https://zenoguard.streamlit.app/)**, deployed on Streamlit Community Cloud
+from this repository (main file: `app.py`).
+
+The app presents the whole project, and lets a user give input and get a prediction from the trained model. The sidebar
+groups seven pages:
+
+| Group | Page | What it shows |
+|---|---|---|
+| Background | Overview | headline results |
+| | Data | cleaning summary and Phase 1 figures |
+| | Pipeline | the leakage-free modelling design |
+| Results | Model Comparison | interactive metric chart and full results table |
+| | Error Analysis | missed frauds and false alarms |
+| Interactive | Threshold Explorer | move the alert threshold and watch recall, false alarms and the confusion matrix update live on the test set |
+| | Score Transactions | give the model transactions (three ways, below) and get a fraud probability, a decision and a SHAP explanation |
+
+### How the app takes input, and why
+
+The dataset's features `V1`–`V28` are **anonymised PCA components**: they have no real-world meaning, so a person cannot
+type a realistic transaction from scratch. In a real bank these features come from the card system automatically, not from a
+person typing. That is why the main input is a file upload. **Score Transactions** has three modes:
+
+1. **Upload a CSV (main mode).** A file with the columns `Time`, `V1`–`V28`, `Amount` (`Class` optional), up to 10,000 rows.
+   The app validates it (required columns, numeric values, no missing or infinite values, no negative amounts, row limit) and
+   shows a clear error otherwise. Every row is scored with the best model at its saved threshold. You get a results table
+   (fraud probability, Flag/Approve, and correct/incorrect if `Class` was supplied), summary counts, a SHAP explanation for any
+   row you click, and **Download results as CSV**. **Download sample CSV** gives
+   [`webapp/sample_transactions.csv`](webapp/sample_transactions.csv): 30 held-out test transactions (frauds the model
+   catches, two it misses, one false alarm, and legitimate ones) so you can test the upload in one click.
+2. **Enter manually.** A form for `Amount` and the time (day, hour, minute). `V1`–`V28` sit in an *Advanced* expander,
+   pre-filled with the median of legitimate training transactions, with a note that they are anonymised. You can also paste
+   one comma-separated row of 30 values (`Time, V1 … V28, Amount`). The result shows the probability, decision and SHAP.
+3. **Try a real example.** Draw a random fraud, a random legitimate transaction or a "hard case" from the held-out test set,
+   then use the what-if controls to change its `Amount` and hour and watch the score move.
+
+The interface follows the viewer's light or dark appearance. The first load of the example tab and the Threshold Explorer takes a
+few seconds while the test set is scored; it is cached after that.
+
+Website code: [`app.py`](app.py) (entry point) and [`webapp/`](webapp/) (pages, data loaders, scoring helpers, styling).
+
+
 ## How to run
 
 ```bash
