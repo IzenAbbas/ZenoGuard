@@ -140,6 +140,40 @@ See [`images/README.md`](images/README.md) for a note on every figure.
   applied inside cross-validation training folds only, to avoid leakage.
 
 
+## Phase 2: Modelling pipeline
+
+The whole Phase 2 pipeline is in four executed notebooks (outputs visible, a markdown cell before each step):
+
+| Notebook | What it does |
+|---|---|
+| [`04_data_and_features.ipynb`](notebooks/phase2/04_data_and_features.ipynb) | loads and cleans the raw CSV, makes the stratified 80/20 split, defines feature engineering and scaling, and proves the test set equals Phase 1's (56,746 rows, 95 frauds) row for row |
+| [`05_model_training.ipynb`](notebooks/phase2/05_model_training.ipynb) | the 6 candidate models and why each is there, 5-fold stratified CV, `RandomizedSearchCV` on the top-2, F2-optimal threshold from out-of-fold predictions, refit and save to `models/` and `reports/cv_results.json` |
+| [`06_evaluation.ipynb`](notebooks/phase2/06_evaluation.ipynb) | test-set metrics, bootstrap CIs, comparison table, PR/ROC curves, confusion matrices, threshold trade-off, permutation + SHAP importance, error analysis, writes `reports/evaluation_report.md` and `webapp/sample_transactions.csv`; ends with "which model is best, where it fails, what to improve" |
+| [`07_conclusion.ipynb`](notebooks/phase2/07_conclusion.ipynb) | the final summary: what the project achieved and what the results mean in practice |
+
+**Pipeline per model:** `FeatureEngineer` → `ColumnTransformer` (RobustScaler on Time/Hour/Amount_log, V1–V28 passed
+through) → [SMOTE] → estimator, all inside one `imblearn.Pipeline`.
+
+**Leakage control.** The Phase 1 `train.csv`/`test.csv` are *not* used for modelling: their scaler was fitted on the
+whole training set, which would leak into CV folds. Instead every scaler and SMOTE step is re-fitted inside each
+fold's pipeline, and SMOTE never touches validation or test rows. The test split is identical to Phase 1's
+(same 56,746 rows, 95 frauds), and notebook 04 checks that.
+
+**Model selection.** Stratified 5-fold CV on the training set; the two best families are tuned with
+`RandomizedSearchCV` (scoring = average precision). The winner is the highest mean CV PR-AUC, and each model's
+decision threshold is the F2-optimal point on its out-of-fold training predictions. **The test set is used only to
+report results**, never to choose a model or a threshold.
+
+### Why `zenoguard_core.py` exists (the one exception)
+
+All Phase 2 code lives in the notebooks, except one small file, [`zenoguard_core.py`](zenoguard_core.py). The saved models
+are pickled scikit-learn pipelines containing our custom `FeatureEngineer` transformer, and `joblib` stores a class by its
+module path. A class defined inside a notebook is saved as `__main__.FeatureEngineer`, which the Streamlit app cannot load.
+So that transformer has to be in an importable module. The file also holds the few constants and helpers the app needs at run
+time (paths, model display names, the PR-AUC/precision/recall helpers behind the Threshold Explorer, and `load_split()` for
+the test set). Notebook 04 asserts that `load_split()` returns exactly the notebook's own split, so the two cannot drift.
+
+
 ## How to run
 
 ```bash
