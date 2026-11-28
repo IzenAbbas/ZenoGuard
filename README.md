@@ -274,22 +274,50 @@ ZenoGuard shows that card fraud can be detected reliably from anonymised transac
 
 ## How to run
 
+### 1. Use the live app
+
+Open [https://zenoguard.streamlit.app/](https://zenoguard.streamlit.app/). Nothing to install. Go to **Score Transactions** and
+upload the sample CSV.
+
+### 2. Run it locally
+
 ```bash
-git clone <this-repo-url> && cd ZenoGuard
+git clone https://github.com/IzenAbbas/ZenoGuard.git && cd ZenoGuard
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook                  # then run notebooks 01 → 02 → 03 in order
+pip install -r requirements-dev.txt   # includes requirements.txt + jupyter, nbconvert, kagglehub
 ```
 
-Or run all three headless:
+**Phase 1: notebooks 01 → 02 → 03** (the first run downloads the dataset to `data/raw/` via `kagglehub`, with the public
+mirror as fallback, and writes everything in `data/processed/` and `images/`):
 
 ```bash
-cd notebooks
-for nb in 01_data_cleaning 02_eda 03_preprocessing; do
-  jupyter nbconvert --to notebook --execute --inplace "$nb.ipynb"
-done
+jupyter notebook                  # open notebooks/phase1/ and run 01 → 02 → 03 in order
 ```
 
-Notebook 01 downloads the dataset to `data/raw/` on the first run (via `kagglehub`, falling back to the public
-mirror above). Notebooks 01 and 03 generate everything in `data/processed/`. Tested with Python 3.14.
+**Phase 2: notebooks 04 → 05 → 06 → 07**, in order (04 needs only the raw or cleaned CSV, so Phase 1 is not required):
+
+```bash
+jupyter notebook                  # open notebooks/phase2/ and run 04 → 05 → 06 → 07 in order
+```
+
+or run everything headless (about 25 minutes on 16 cores; notebook 05 does the cross-validation and tuning):
+
+```bash
+cd notebooks/phase2
+for nb in 04_data_and_features 05_model_training 06_evaluation 07_conclusion; do
+  jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 "$nb.ipynb"
+done
+cd ../..
+```
+
+The committed `models/`, `reports/` and `webapp/sample_transactions.csv` come from exactly these notebooks, so the app
+works without re-running them.
+
+**Website:**
+
+```bash
+streamlit run app.py     # opens http://localhost:8501
+```
+
+Tested with Python 3.14.
