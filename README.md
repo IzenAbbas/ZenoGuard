@@ -1,7 +1,8 @@
 # ZenoGuard: Credit Card Fraud Detection
 
-Machine learning pipeline for detecting fraudulent credit card transactions under extreme class imbalance.
-Data Science Course Project (Project 10).
+Machine learning pipeline and web app for detecting fraudulent credit card transactions under extreme class imbalance.
+
+### 🔗 Live app: **[zenoguard.streamlit.app](https://zenoguard.streamlit.app/)**
 
 | Member | Reg. No. |
 |---|---|
@@ -9,9 +10,21 @@ Data Science Course Project (Project 10).
 | Izen Abbas | 23L-0748 |
 | Rana Muhammad Abdullah | 23L-0805 |
 
-> **Current status: Phase 1 complete:** data cleaning, EDA, insights and preprocessing.
-> Modeling (Logistic Regression, Random Forest, XGBoost, LightGBM with SMOTE / class weighting) starts in Phase 2.
+> **Status: complete.** Phase 1 (data cleaning, EDA, preprocessing), Phase 2 (modelling, tuning, evaluation,
+> error analysis) and the deployed web app.
 
+## Contents
+
+1. [Phase 1 vs Phase 2](#phase-1-vs-phase-2)
+2. [Problem statement](#problem-statement)
+3. [Dataset](#dataset)
+4. [Repository structure](#repository-structure)
+5. [Phase 1: Data cleaning, EDA and preprocessing](#phase-1-data-cleaning-eda-and-preprocessing)
+6. [Phase 2: Modelling pipeline](#phase-2-modelling-pipeline)
+7. [Final results](#final-results)
+8. [Web app](#web-app)
+9. [Conclusion](#conclusion)
+10. [How to run](#how-to-run)
 
 ## Phase 1 vs Phase 2
 
@@ -23,7 +36,7 @@ Data Science Course Project (Project 10).
 | **Outputs** | `data/processed/`, `images/` | `models/`, `reports/`, the deployed app |
 | **Models trained?** | no | yes |
 
-
+## Problem statement
 
 Fraud is a tiny fraction of card transactions (< 0.2%), so a model that labels everything "legitimate" is
 over 99.8% accurate and completely useless. Errors are also asymmetric: missing a fraud (false negative)
@@ -139,7 +152,6 @@ See [`images/README.md`](images/README.md) for a note on every figure.
 - Class imbalance (SMOTE / undersampling / class weights) is deliberately left to Phase 2, where it is
   applied inside cross-validation training folds only, to avoid leakage.
 
-
 ## Phase 2: Modelling pipeline
 
 The whole Phase 2 pipeline is in four executed notebooks (outputs visible, a markdown cell before each step):
@@ -173,7 +185,6 @@ So that transformer has to be in an importable module. The file also holds the f
 time (paths, model display names, the PR-AUC/precision/recall helpers behind the Threshold Explorer, and `load_split()` for
 the test set). Notebook 04 asserts that `load_split()` returns exactly the notebook's own split, so the two cannot drift.
 
-
 ## Final results
 
 Test set: 56,746 transactions, 95 frauds. Threshold = F2-optimal on out-of-fold training predictions.
@@ -204,7 +215,6 @@ Test set: 56,746 transactions, 95 frauds. Threshold = F2-optimal on out-of-fold 
 
 More figures (confusion matrices, SHAP summary, threshold trade-off, error analysis) are in
 [`reports/figures/`](reports/figures/). Full details: [`reports/evaluation_report.md`](reports/evaluation_report.md).
-
 
 ## Web app
 
@@ -248,7 +258,6 @@ few seconds while the test set is scored; it is cached after that.
 
 Website code: [`app.py`](app.py) (entry point) and [`webapp/`](webapp/) (pages, data loaders, scoring helpers, styling).
 
-
 ## Conclusion
 
 ZenoGuard shows that card fraud can be detected reliably from anonymised transaction data, even when fraud is only
@@ -270,7 +279,6 @@ ZenoGuard shows that card fraud can be detected reliably from anonymised transac
   noticeable uncertainty (each fraud is worth about 1.1 points of recall).
 - **Next steps.** The biggest gain would come from behavioural features per card (spending history, transaction speed,
   location changes), which this anonymised dataset does not include, and from retraining on more recent data.
-
 
 ## How to run
 
