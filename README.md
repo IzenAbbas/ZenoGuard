@@ -249,6 +249,29 @@ few seconds while the test set is scored; it is cached after that.
 Website code: [`app.py`](app.py) (entry point) and [`webapp/`](webapp/) (pages, data loaders, scoring helpers, styling).
 
 
+## Conclusion
+
+ZenoGuard shows that card fraud can be detected reliably from anonymised transaction data, even when fraud is only
+0.17% of all transactions.
+
+(The same summary, computed live from the saved results, is in [`07_conclusion.ipynb`](notebooks/phase2/07_conclusion.ipynb).)
+
+- **What we achieved.** A leakage-free pipeline that compares five model families with cross-validation and picks a
+  winner without ever looking at the test set. The selected LightGBM model reaches a test PR-AUC of **0.821**
+  (95% CI 0.748–0.892), against 0.002 for a model that guesses, and is served through a live web app.
+- **What it means in practice.** On 56,746 unseen transactions the model **caught 74 of 95 frauds (78%)** while
+  raising only **11 false alarms**, about 1 per 5,000 genuine transactions. When it flags a transaction, it is right
+  87% of the time, so a review team would spend most of its time on real fraud and very few customers would have a
+  genuine purchase blocked.
+- **The threshold is a business decision.** Moving it trades caught fraud against false alarms. A bank that values
+  catching fraud more can lower it, and the Threshold Explorer page shows exactly what that costs.
+- **Limitations.** About 1 in 5 frauds is still missed. Most of these look like normal transactions in the available
+  features, so a different model would not catch them. The test set has only 95 frauds, so every result carries
+  noticeable uncertainty (each fraud is worth about 1.1 points of recall).
+- **Next steps.** The biggest gain would come from behavioural features per card (spending history, transaction speed,
+  location changes), which this anonymised dataset does not include, and from retraining on more recent data.
+
+
 ## How to run
 
 ```bash
